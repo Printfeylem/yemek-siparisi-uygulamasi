@@ -1,0 +1,133 @@
+[
+  {
+    "id": "p1",
+    "restaurantId": "1",
+    "name": "Klasik Burger",
+    "description": "Dana eti, marul, domates, soğan",
+    "price": 85,
+    "stock": 50,
+    "image": "🍔",
+    "isActive": true
+  },
+  {
+    "id": "p2",
+    "restaurantId": "1",
+    "name": "Cheeseburger",
+    "description": "Çift kat cheddar peynirli",
+    "price": 95,
+    "stock": 40,
+    "image": "🍔",
+    "isActive": true
+  },
+  {
+    "id": "p3",
+    "restaurantId": "1",
+    "name": "Patates Kızartması",
+    "description": "Çıtır çıtır patates",
+    "price": 35,
+    "stock": 100,
+    "image": "🍟",
+    "isActive": true
+  },
+  {
+    "id": "p4",
+    "restaurantId": "1",
+    "name": "Kola (33cl)",
+    "description": "Soğuk içecek",
+    "price": 20,
+    "stock": 200,
+    "image": "🥤",
+    "isActive": true
+  },
+  {
+    "id": "p5",
+    "restaurantId": "2",
+    "name": "Margarita Pizza",
+    "description": "Domates sos, mozarella, fesleğen",
+    "price": 110,
+    "stock": 30,
+    "image": "🍕",
+    "isActive": true
+  },
+  {
+    "id": "p6",
+    "restaurantId": "2",
+    "name": "Pepperoni Pizza",
+    "description": "Bol pepperoni, mozarella",
+    "price": 130,
+    "stock": 25,
+    "image": "🍕",
+    "isActive": true
+  },
+  {
+    "id": "p7",
+    "restaurantId": "2",
+    "name": "Karışık Pizza",
+    "description": "Sebze ve et karışımı",
+    "price": 140,
+    "stock": 20,
+    "image": "🍕",
+    "isActive": true
+  },
+  {
+    "id": "p8",
+    "restaurantId": "3",
+    "name": "Somon Nigiri (6 adet)",
+    "description": "Taze somon, yapışkan pirinç",
+    "price": 180,
+    "stock": 15,
+    "image": "🍣",
+    "isActive": true
+  },
+  {
+    "id": "p9",
+    "restaurantId": "3",
+    "name": "Maki Seti",
+    "description": "Çeşitli maki ruloları",
+    "price": 150,
+    "stock": 20,
+    "image": "🍱",
+    "isActive": true
+  },
+  {
+    "id": "p10",
+    "restaurantId": "4",
+    "name": "Adana Kebap",
+    "description": "Acılı el yapımı köfte",
+    "price": 120,
+    "stock": 30,
+    "image": "🥙",
+    "isActive": true
+  },
+  {
+    "id": "p11",
+    "restaurantId": "4",
+    "name": "Urfa Kebap",
+    "description": "Acısız el yapımı köfte",
+    "price": 120,
+    "stock": 30,
+    "image": "🥙",
+    "isActive": true
+  },
+  {
+    "id": "p12",
+    "restaurantId": "4",
+    "name": "Lavaş Ekmek",
+    "description": "Taze lavaş",
+    "price": 10,
+    "stock": 100,
+    "image": "🫓",
+    "isActive": true
+  },
+  {
+    "id": "17354777-68f0-47ee-8b7d-cf9303a4db2c",
+    "restaurantId": "1",
+    "name": "noodle",
+    "description": "ngdngh",
+    "price": 123,
+    "stock": 999,
+    "image": "🍽️",
+    "isActive": true,
+    "createdAt": "2026-05-12T14:06:12.139Z"
+  }
+]

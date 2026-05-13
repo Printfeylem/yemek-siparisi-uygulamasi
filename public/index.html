@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Giriş / Kayıt — YemekSiparis</title>
+  <meta name="description" content="Yemek Siparişi Uygulamasına Giriş Yap veya Kayıt Ol">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-box fade-in">
+      <div class="auth-logo">
+        <div class="logo-icon">🍽️</div>
+        <h1>YemekSiparis</h1>
+        <p style="color:var(--text-muted);font-size:0.9rem;margin-top:6px;">Lezzetin adresi</p>
+      </div>
+
+      <div class="card">
+        <div class="auth-tabs" id="authTabs">
+          <button class="auth-tab active" id="loginTab" onclick="showTab('login')">Giriş Yap</button>
+          <button class="auth-tab" id="registerTab" onclick="showTab('register')">Kayıt Ol</button>
+        </div>
+
+        <!-- Giriş Formu -->
+        <div id="loginForm">
+          <div id="loginAlert"></div>
+          <div class="form-group">
+            <label class="form-label">E-posta</label>
+            <input type="email" id="loginEmail" class="form-input" placeholder="ornek@email.com" autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Şifre</label>
+            <input type="password" id="loginPassword" class="form-input" placeholder="Şifreniz" autocomplete="current-password">
+          </div>
+          <button class="btn btn-primary" style="width:100%" id="loginBtn" onclick="doLogin()">Giriş Yap</button>
+          <div style="text-align:center;margin-top:16px;color:var(--text-muted);font-size:0.85rem;">
+            <strong>Test Hesapları:</strong><br>
+            musteri@yemek.com / password<br>
+            owner@yemek.com / password<br>
+            admin@yemek.com / password
+          </div>
+        </div>
+
+        <!-- Kayıt Formu -->
+        <div id="registerForm" style="display:none">
+          <div id="registerAlert"></div>
+          <div class="form-group">
+            <label class="form-label">Ad Soyad</label>
+            <input type="text" id="regName" class="form-input" placeholder="Adınız Soyadınız">
+          </div>
+          <div class="form-group">
+            <label class="form-label">E-posta</label>
+            <input type="email" id="regEmail" class="form-input" placeholder="ornek@email.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Şifre</label>
+            <input type="password" id="regPassword" class="form-input" placeholder="En az 6 karakter">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hesap Türü</label>
+            <select id="regRole" class="form-select">
+              <option value="customer">Müşteri</option>
+              <option value="restaurant_owner">Restoran Sahibi</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="doRegister()">Kayıt Ol</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = '';
+
+    // Giriş yapılmışsa yönlendir
+    if (localStorage.getItem('token')) {
+      window.location.href = '/restaurants.html';
+    }
+
+    function showTab(tab) {
+      document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
+      document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+      document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+      document.getElementById('registerTab').classList.toggle('active', tab === 'register');
+    }
+
+    async function doLogin() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const alertEl = document.getElementById('loginAlert');
+      const btn = document.getElementById('loginBtn');
+
+      if (!email || !password) { showAlert(alertEl, 'error', 'Tüm alanları doldurun'); return; }
+
+      btn.disabled = true; btn.textContent = 'Giriş yapılıyor...';
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) { showAlert(alertEl, 'error', data.error); return; }
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        showAlert(alertEl, 'success', 'Başarılı! Yönlendiriliyorsunuz...');
+        setTimeout(() => { window.location.href = '/restaurants.html'; }, 800);
+      } catch { showAlert(alertEl, 'error', 'Sunucuya bağlanılamadı'); }
+      finally { btn.disabled = false; btn.textContent = 'Giriş Yap'; }
+    }
+
+    async function doRegister() {
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const role = document.getElementById('regRole').value;
+      const alertEl = document.getElementById('registerAlert');
+
+      if (!name || !email || !password) { showAlert(alertEl, 'error', 'Tüm alanları doldurun'); return; }
+      if (password.length < 6) { showAlert(alertEl, 'error', 'Şifre en az 6 karakter olmalı'); return; }
+
+      try {
+        const res = await fetch('/api/auth/register', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, role })
+        });
+        const data = await res.json();
+        if (!res.ok) { showAlert(alertEl, 'error', data.error); return; }
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        showAlert(alertEl, 'success', 'Kayıt başarılı! Yönlendiriliyorsunuz...');
+        setTimeout(() => { window.location.href = '/restaurants.html'; }, 800);
+      } catch { showAlert(alertEl, 'error', 'Sunucuya bağlanılamadı'); }
+    }
+
+    function showAlert(el, type, msg) {
+      el.innerHTML = `<div class="alert alert-${type === 'error' ? 'error' : 'success'}">${msg}</div>`;
+    }
+
+    // Enter ile giriş
+    document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  </script>
+</body>
+</html>

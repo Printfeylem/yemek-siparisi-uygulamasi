@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profilim — YemekSiparis</title>
+  <meta name="description" content="Profil bilgileri ve sipariş geçmişi">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/restaurants.html" class="nav-brand">🍽️ YemekSiparis</a>
+  <div class="nav-links">
+    <a href="/restaurants.html" class="nav-link">Restoranlar</a>
+    <a href="/profile.html" class="nav-link active">Profilim</a>
+    <span id="adminLink"></span>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Çıkış</button>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-content">
+
+    <!-- Profil Başlık -->
+    <div class="profile-header">
+      <div class="profile-avatar" id="avatarEl"></div>
+      <div>
+        <h1 id="profileName" style="font-size:1.5rem;font-weight:800"></h1>
+        <p id="profileEmail" style="color:var(--text-muted);margin:4px 0"></p>
+        <span class="profile-role" id="profileRole"></span>
+      </div>
+    </div>
+
+    <!-- Siparişler -->
+    <h2 style="font-size:1.2rem;font-weight:700;margin-bottom:16px">📦 Sipariş Geçmişim</h2>
+    <div id="ordersList">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (!user) window.location.href = '/';
+
+  const roleLabels = { admin: '👑 Admin', restaurant_owner: '🍽️ Restoran Sahibi', customer: '👤 Müşteri' };
+  const statusClass = { 'hazırlanıyor': 'hazırlanıyor', 'yolda': 'yolda', 'teslim edildi': 'teslim', 'iptal': 'iptal' };
+
+  // Admin link
+  if (user.role === 'admin' || user.role === 'restaurant_owner') {
+    document.getElementById('adminLink').innerHTML = `<a href="/admin.html" class="nav-link">⚙️ Panel</a>`;
+  }
+
+  // Profil bilgileri
+  document.getElementById('avatarEl').textContent = user.name[0].toUpperCase();
+  document.getElementById('profileName').textContent = user.name;
+  document.getElementById('profileEmail').textContent = user.email;
+  document.getElementById('profileRole').textContent = roleLabels[user.role] || user.role;
+
+  async function loadOrders() {
+    try {
+      const res = await fetch('/api/orders/my', {
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }
+      });
+      const orders = await res.json();
+      const el = document.getElementById('ordersList');
+
+      if (!orders.length) {
+        el.innerHTML = `
+          <div style="text-align:center;padding:60px;color:var(--text-muted)">
+            <div style="font-size:3rem;margin-bottom:12px">📦</div>
+            <p>Henüz siparişiniz yok</p>
+            <a href="/restaurants.html" class="btn btn-primary btn-sm" style="margin-top:16px">Sipariş Ver</a>
+          </div>`;
+        return;
+      }
+
+      el.innerHTML = orders.map(o => `
+        <div class="order-card">
+          <div class="order-card-header">
+            <div>
+              <div style="font-weight:700;margin-bottom:4px">Sipariş #${o.id.substring(0,8).toUpperCase()}</div>
+              <div class="order-id">${new Date(o.createdAt).toLocaleString('tr-TR')}</div>
+            </div>
+            <span class="status-pill status-${statusClass[o.status] || 'hazırlanıyor'}">${o.status}</span>
+          </div>
+          <div class="order-items-list">
+            ${o.items.map(i => `${i.image} ${i.name} x${i.quantity}`).join(' · ')}
+          </div>
+          <div class="order-footer">
+            <span style="color:var(--text-muted);font-size:0.85rem">📍 ${o.address}</span>
+            <span class="order-total">${o.total} ₺</span>
+          </div>
+        </div>
+      `).join('');
+    } catch { document.getElementById('ordersList').innerHTML = '<p style="color:var(--text-muted)">Yüklenemedi</p>'; }
+  }
+
+  function logout() { localStorage.clear(); window.location.href = '/'; }
+
+  loadOrders();
+</script>
+</body>
+</html>

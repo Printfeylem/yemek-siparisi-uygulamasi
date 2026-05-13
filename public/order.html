@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sipariş Ver — YemekSiparis</title>
+  <meta name="description" content="Siparişinizi tamamlayın ve ödeme yapın">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/restaurants.html" class="nav-brand">🍽️ YemekSiparis</a>
+  <div class="nav-links">
+    <a href="javascript:history.back()" class="nav-link">← Geri</a>
+    <a href="/profile.html" class="nav-link">Profilim</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Çıkış</button>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-content" style="max-width:700px;margin:0 auto">
+    <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:24px">Siparişi Tamamla</h1>
+
+    <!-- Sipariş Özeti -->
+    <div class="card" style="margin-bottom:20px">
+      <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:16px">📋 Sipariş Özeti</h2>
+      <div id="orderSummary"></div>
+      <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:16px">
+        <div style="display:flex;justify-content:space-between;font-size:1.2rem;font-weight:800">
+          <span>Toplam</span>
+          <span id="orderTotal" style="color:var(--primary)"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Teslimat Adresi -->
+    <div class="card" style="margin-bottom:20px">
+      <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:16px">📍 Teslimat Adresi</h2>
+      <div class="form-group">
+        <textarea id="deliveryAddress" class="form-textarea" placeholder="Teslimat adresinizi girin (Mahalle, Sokak, Daire No...)" style="min-height:80px"></textarea>
+      </div>
+    </div>
+
+    <!-- Ödeme -->
+    <div class="card" style="margin-bottom:20px">
+      <h2 style="font-size:1.1rem;font-weight:700;margin-bottom:16px">💳 Ödeme Yöntemi</h2>
+      <div style="display:flex;gap:12px;margin-bottom:16px">
+        <button class="btn btn-primary" id="payCard" onclick="setPayment('card')">💳 Kredi Kartı</button>
+        <button class="btn btn-secondary" id="payCash" onclick="setPayment('nakit')">💵 Kapıda Ödeme</button>
+      </div>
+
+      <div id="cardFields">
+        <div class="form-group">
+          <label class="form-label">Kart Numarası</label>
+          <input type="text" id="cardNumber" class="form-input" placeholder="4242 4242 4242 4242" maxlength="19" oninput="formatCard(this)">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-group">
+            <label class="form-label">Son Kullanma</label>
+            <input type="text" id="cardExpiry" class="form-input" placeholder="MM/YY" maxlength="5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">CVV</label>
+            <input type="text" id="cardCvv" class="form-input" placeholder="123" maxlength="3">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="orderAlert"></div>
+
+    <button class="btn btn-success btn-lg" style="width:100%" id="placeOrderBtn" onclick="placeOrder()">
+      🍽️ Siparişi Ver
+    </button>
+  </div>
+</div>
+
+<!-- Sipariş Başarılı Modal -->
+<div class="modal-overlay" id="successModal">
+  <div class="modal" style="text-align:center">
+    <div style="font-size:4rem;margin-bottom:16px">🎉</div>
+    <h2 style="font-size:1.5rem;font-weight:800;margin-bottom:8px">Sipariş Alındı!</h2>
+    <p style="color:var(--text-muted);margin-bottom:8px">Siparişiniz mutfağa iletildi</p>
+    <p id="successOrderId" style="color:var(--text-muted);font-size:0.8rem;margin-bottom:24px"></p>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <a href="/profile.html" class="btn btn-primary">Siparişlerimi Gör</a>
+      <a href="/restaurants.html" class="btn btn-secondary">Ana Sayfa</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (!user) window.location.href = '/';
+
+  let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+  if (!cart.length) window.location.href = '/restaurants.html';
+
+  let paymentMethod = 'card';
+
+  function setPayment(method) {
+    paymentMethod = method;
+    document.getElementById('payCard').className = method === 'card' ? 'btn btn-primary' : 'btn btn-secondary';
+    document.getElementById('payCash').className = method === 'nakit' ? 'btn btn-primary' : 'btn btn-secondary';
+    document.getElementById('cardFields').style.display = method === 'card' ? 'block' : 'none';
+  }
+
+  function formatCard(el) {
+    let v = el.value.replace(/\D/g, '').substring(0, 16);
+    el.value = v.replace(/(.{4})/g, '$1 ').trim();
+  }
+
+  // Sipariş özeti
+  const total = cart.reduce((a, i) => a + i.price * i.qty, 0);
+  document.getElementById('orderTotal').textContent = total + ' ₺';
+  document.getElementById('orderSummary').innerHTML = cart.map(i => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;gap:10px;align-items:center">
+        <span style="font-size:1.4rem">${i.image}</span>
+        <div>
+          <div style="font-weight:600">${i.name}</div>
+          <div style="color:var(--text-muted);font-size:0.85rem">x${i.qty} adet</div>
+        </div>
+      </div>
+      <span style="font-weight:700;color:var(--primary)">${i.price * i.qty} ₺</span>
+    </div>
+  `).join('');
+
+  async function placeOrder() {
+    const address = document.getElementById('deliveryAddress').value.trim();
+    if (!address) { showAlert('error', 'Lütfen teslimat adresi girin'); return; }
+
+    const btn = document.getElementById('placeOrderBtn');
+    btn.disabled = true; btn.textContent = 'Sipariş veriliyor...';
+
+    const token = localStorage.getItem('token');
+
+    try {
+      // Sipariş oluştur
+      const orderRes = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({
+          restaurantId: cart[0].restaurantId,
+          items: cart.map(i => ({ productId: i.id, quantity: i.qty })),
+          address, paymentMethod
+        })
+      });
+      const order = await orderRes.json();
+      if (!orderRes.ok) { showAlert('error', order.error); return; }
+
+      // Kart ödemesi simülasyonu
+      if (paymentMethod === 'card') {
+        btn.textContent = 'Ödeme işleniyor...';
+        const payRes = await fetch('/api/payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ orderId: order.id, amount: total })
+        });
+        const payData = await payRes.json();
+        if (!payRes.ok) { showAlert('error', payData.message + ' Sipariş oluşturuldu, kapıda ödeyebilirsiniz.'); return; }
+      }
+
+      // Başarılı
+      localStorage.setItem('cart', '[]');
+      document.getElementById('successOrderId').textContent = 'Sipariş No: ' + order.id.substring(0, 8).toUpperCase();
+      document.getElementById('successModal').classList.add('open');
+
+    } catch { showAlert('error', 'Bir hata oluştu'); }
+    finally { btn.disabled = false; btn.textContent = '🍽️ Siparişi Ver'; }
+  }
+
+  function showAlert(type, msg) {
+    document.getElementById('orderAlert').innerHTML = `<div class="alert alert-${type === 'error' ? 'error' : 'success'}" style="margin-bottom:12px">${msg}</div>`;
+  }
+
+  function logout() { localStorage.clear(); window.location.href = '/'; }
+</script>
+</body>
+</html>

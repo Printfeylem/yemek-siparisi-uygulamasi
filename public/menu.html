@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menü — YemekSiparis</title>
+  <meta name="description" content="Restoran menüsünü görüntüle ve sepete ekle">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/restaurants.html" class="nav-brand">🍽️ YemekSiparis</a>
+  <div class="nav-links">
+    <a href="/restaurants.html" class="nav-link">← Restoranlar</a>
+    <a href="/profile.html" class="nav-link">Profilim</a>
+    <button class="nav-cart-btn" onclick="toggleCart()">
+      🛒 Sepet <span class="cart-badge" id="cartBadge" style="display:none">0</span>
+    </button>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Çıkış</button>
+  </div>
+</nav>
+
+<!-- Restoran Başlık -->
+<div id="restaurantHeader" style="background:linear-gradient(135deg,var(--surface),var(--surface2));border-bottom:1px solid var(--border);padding:32px 0">
+  <div class="container">
+    <div style="display:flex;gap:24px;align-items:center">
+      <div id="restLogo" style="font-size:4rem"></div>
+      <div>
+        <h1 id="restName" style="font-size:1.8rem;font-weight:800;margin-bottom:8px"></h1>
+        <p id="restDesc" style="color:var(--text-muted);margin-bottom:8px"></p>
+        <div style="display:flex;gap:16px;align-items:center">
+          <span id="restRating" class="rating"></span>
+          <span id="restAddr" style="color:var(--text-muted);font-size:0.85rem"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="page-content">
+    <h2 style="margin-bottom:20px;font-size:1.3rem;font-weight:700">Menü</h2>
+    <div id="menuGrid" style="display:flex;flex-direction:column;gap:12px">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+
+    <!-- Yorumlar -->
+    <div style="margin-top:40px">
+      <h2 style="margin-bottom:20px;font-size:1.3rem;font-weight:700">Değerlendirmeler</h2>
+
+      <div class="card" style="margin-bottom:20px" id="reviewForm">
+        <h3 style="margin-bottom:16px;font-size:1rem;font-weight:700">Yorum Yap</h3>
+        <div class="form-group">
+          <label class="form-label">Puanınız</label>
+          <div class="stars" id="starRating">
+            <span class="star" data-val="1" onclick="setRating(1)">☆</span>
+            <span class="star" data-val="2" onclick="setRating(2)">☆</span>
+            <span class="star" data-val="3" onclick="setRating(3)">☆</span>
+            <span class="star" data-val="4" onclick="setRating(4)">☆</span>
+            <span class="star" data-val="5" onclick="setRating(5)">☆</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Yorumunuz</label>
+          <textarea id="reviewComment" class="form-textarea" placeholder="Bu restoran hakkında ne düşünüyorsunuz?"></textarea>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="submitReview()">Gönder</button>
+        <div id="reviewAlert"></div>
+      </div>
+
+      <div id="reviewsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- CART SIDEBAR -->
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+<div class="cart-sidebar" id="cartSidebar">
+  <div class="cart-header">
+    <h3>🛒 Sepetim</h3>
+    <button class="close-btn" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer" id="cartFooter"></div>
+</div>
+
+<script>
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (!user) window.location.href = '/';
+
+  const params = new URLSearchParams(location.search);
+  const restId = params.get('id');
+  if (!restId) window.location.href = '/restaurants.html';
+
+  let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+  let allProducts = [];
+  let selectedRating = 0;
+  let currentRestId = restId;
+
+  async function loadPage() {
+    // Restoran bilgisi
+    const rRes = await fetch(`/api/restaurants/${restId}`);
+    const r = await rRes.json();
+    document.getElementById('restLogo').textContent = r.logo;
+    document.getElementById('restName').textContent = r.name;
+    document.getElementById('restDesc').textContent = r.description;
+    document.getElementById('restRating').innerHTML = `⭐ ${r.rating || 'Yeni'}`;
+    document.getElementById('restAddr').textContent = '📍 ' + r.address;
+    document.title = r.name + ' — YemekSiparis';
+
+    // Menü
+    const mRes = await fetch(`/api/restaurants/${restId}/menu`);
+    const products = await mRes.json();
+    allProducts = products;
+    renderMenu(products);
+
+    // Yorumlar
+    loadReviews();
+  }
+
+  function getQty(id) { const item = cart.find(i => i.id === id); return item ? item.qty : 0; }
+
+  function renderMenu(products) {
+    const grid = document.getElementById('menuGrid');
+    if (!products.length) { grid.innerHTML = '<p style="color:var(--text-muted)">Menüde ürün bulunmuyor</p>'; return; }
+    grid.innerHTML = products.map(p => `
+      <div class="product-card fade-in" id="pc-${p.id}">
+        <div class="product-emoji">${p.image}</div>
+        <div class="product-info">
+          <div class="product-name">${p.name}</div>
+          <div class="product-desc">${p.description}</div>
+          <div class="product-price">${p.price} ₺</div>
+        </div>
+        <div class="product-actions" id="pa-${p.id}">
+          ${getQty(p.id) === 0
+            ? `<button class="btn btn-primary btn-sm" onclick="addToCart(${JSON.stringify(p).replace(/"/g,"'")})">+ Ekle</button>`
+            : `<button class="qty-btn" onclick="changeQty('${p.id}',-1)">−</button>
+               <span class="qty-display">${getQty(p.id)}</span>
+               <button class="qty-btn" onclick="changeQty('${p.id}',1)">+</button>`
+          }
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function addToCart(p) {
+    // Farklı restorandan ürün varsa sor
+    if (cart.length > 0 && cart[0].restaurantId !== restId) {
+      if (!confirm('Sepetinizde başka bir restorandan ürün var. Temizlensin mi?')) return;
+      cart = [];
+    }
+    const idx = cart.findIndex(i => i.id === p.id);
+    if (idx === -1) cart.push({ id: p.id, name: p.name, price: p.price, image: p.image, restaurantId: restId, qty: 1 });
+    else cart[idx].qty++;
+    saveCart();
+    refreshProductActions(p);
+  }
+
+  function changeQty(id, delta) {
+    const idx = cart.findIndex(i => i.id === id);
+    if (idx === -1) return;
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    saveCart();
+    const p = { id };
+    refreshProductActions(p);
+  }
+
+  function refreshProductActions(p) {
+    const pa = document.getElementById('pa-' + p.id);
+    if (!pa) return;
+    const qty = getQty(p.id);
+    if (qty === 0) {
+      const prod = allProducts.find(x => x.id === p.id);
+      pa.innerHTML = `<button class="btn btn-primary btn-sm" onclick='addToCart(${JSON.stringify(prod)})'>+ Ekle</button>`;
+    } else {
+      pa.innerHTML = `
+        <button class="qty-btn" onclick="changeQty('${p.id}',-1)">−</button>
+        <span class="qty-display">${qty}</span>
+        <button class="qty-btn" onclick="changeQty('${p.id}',1)">+</button>
+      `;
+    }
+    updateCartUI();
+  }
+
+  function saveCart() { localStorage.setItem('cart', JSON.stringify(cart)); }
+
+  function updateCartUI() {
+    const total = cart.reduce((a, i) => a + i.price * i.qty, 0);
+    const count = cart.reduce((a, i) => a + i.qty, 0);
+    const badge = document.getElementById('cartBadge');
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'flex' : 'none';
+
+    const itemsEl = document.getElementById('cartItems');
+    const footerEl = document.getElementById('cartFooter');
+
+    if (!cart.length) {
+      itemsEl.innerHTML = '<div class="cart-empty"><div class="cart-empty-icon">🛒</div><p>Sepetiniz boş</p></div>';
+      footerEl.innerHTML = ''; return;
+    }
+
+    itemsEl.innerHTML = cart.map(item => `
+      <div class="cart-item">
+        <div style="font-size:1.8rem">${item.image}</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-price">${item.price * item.qty} ₺</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button class="qty-btn" onclick="changeQty('${item.id}',-1)">−</button>
+          <span>${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty('${item.id}',1)">+</button>
+        </div>
+      </div>
+    `).join('');
+
+    footerEl.innerHTML = `
+      <div class="cart-total"><span>Toplam</span><span>${total} ₺</span></div>
+      <button class="btn btn-primary" style="width:100%" onclick="window.location.href='/order.html'">Siparişi Tamamla →</button>
+    `;
+  }
+
+  function toggleCart() {
+    document.getElementById('cartSidebar').classList.toggle('open');
+    document.getElementById('cartOverlay').classList.toggle('open');
+  }
+
+  // YORUMLAR
+  function setRating(val) {
+    selectedRating = val;
+    document.querySelectorAll('.star').forEach((s, i) => { s.textContent = i < val ? '⭐' : '☆'; });
+  }
+
+  async function submitReview() {
+    if (!selectedRating) { alert('Lütfen puan verin'); return; }
+    const comment = document.getElementById('reviewComment').value;
+    const token = localStorage.getItem('token');
+    try {
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ restaurantId: restId, rating: selectedRating, comment })
+      });
+      if (res.ok) {
+        document.getElementById('reviewAlert').innerHTML = '<div class="alert alert-success" style="margin-top:12px">Yorumunuz eklendi!</div>';
+        document.getElementById('reviewComment').value = '';
+        setRating(0);
+        loadReviews();
+      }
+    } catch { alert('Hata oluştu'); }
+  }
+
+  async function loadReviews() {
+    const res = await fetch(`/api/reviews/${restId}`);
+    const reviews = await res.json();
+    const el = document.getElementById('reviewsList');
+    if (!reviews.length) { el.innerHTML = '<p style="color:var(--text-muted)">Henüz yorum yok</p>'; return; }
+    el.innerHTML = reviews.map(r => `
+      <div class="card" style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong>${r.customerName}</strong>
+          <span>${'⭐'.repeat(r.rating)}</span>
+        </div>
+        <p style="color:var(--text-muted);font-size:0.9rem">${r.comment || ''}</p>
+        <p style="color:var(--text-muted);font-size:0.75rem;margin-top:8px">${new Date(r.createdAt).toLocaleDateString('tr-TR')}</p>
+      </div>
+    `).join('');
+  }
+
+  function logout() { localStorage.clear(); window.location.href = '/'; }
+
+  loadPage();
+  updateCartUI();
+</script>
+</body>
+</html>

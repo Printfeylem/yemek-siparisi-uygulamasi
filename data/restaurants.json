@@ -1,0 +1,50 @@
+[
+  {
+    "id": "1",
+    "name": "Burger Palace",
+    "description": "En lezzetli burger çeşitleri",
+    "address": "Tokat Merkez, Gaziosmanpaşa Cad. No:1",
+    "logo": "🍔",
+    "rating": 4,
+    "category": "Burger",
+    "ownerId": "2",
+    "isActive": true,
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "2",
+    "name": "Pizza World",
+    "description": "İtalyan usulü taş fırın pizzalar",
+    "address": "Tokat Merkez, Cumhuriyet Cad. No:15",
+    "logo": "🍕",
+    "rating": 4.2,
+    "category": "Pizza",
+    "ownerId": "2",
+    "isActive": true,
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "3",
+    "name": "Sushi Garden",
+    "description": "Taze Japon mutfağı",
+    "address": "Tokat Merkez, Atatürk Blv. No:32",
+    "logo": "🍣",
+    "rating": 4.7,
+    "category": "Japon",
+    "ownerId": "2",
+    "isActive": true,
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "4",
+    "name": "Kebap Evi",
+    "description": "Geleneksel Türk kebap çeşitleri",
+    "address": "Tokat Merkez, İnönü Cad. No:8",
+    "logo": "🥙",
+    "rating": 4.8,
+    "category": "Türk Mutfağı",
+    "ownerId": "2",
+    "isActive": true,
+    "createdAt": "2024-01-01T00:00:00Z"
+  }
+]

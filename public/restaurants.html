@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restoranlar — YemekSiparis</title>
+  <meta name="description" content="Tüm restoranları listele, ara ve filtrele">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/restaurants.html" class="nav-brand">🍽️ YemekSiparis</a>
+  <div class="nav-links">
+    <a href="/restaurants.html" class="nav-link active">Restoranlar</a>
+    <a href="/profile.html" class="nav-link">Profilim</a>
+    <span id="adminLink"></span>
+    <button class="nav-cart-btn" onclick="toggleCart()">
+      🛒 Sepet <span class="cart-badge" id="cartBadge" style="display:none">0</span>
+    </button>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Çıkış</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Lezzetin <span>Adresi</span> Burada</h1>
+  <p>En sevdiğin restoranlardan sipariş ver, kapına gelsin</p>
+  <div class="search-bar" style="max-width:600px;margin:0 auto">
+    <div class="search-input-wrap" style="flex:1">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" class="form-input search-input" placeholder="Restoran veya yemek ara..." oninput="filterRestaurants()">
+    </div>
+  </div>
+</div>
+
+<!-- KATEGORİ FİLTRE -->
+<div class="container">
+  <div class="page-content">
+    <div id="categoryFilters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px">
+      <button class="btn btn-primary btn-sm active-cat" data-cat="Tümü" onclick="setCategory('Tümü')">Tümü</button>
+    </div>
+
+    <div id="restaurantGrid" class="grid grid-3">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- CART SIDEBAR -->
+<div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+<div class="cart-sidebar" id="cartSidebar">
+  <div class="cart-header">
+    <h3>🛒 Sepetim</h3>
+    <button class="close-btn" onclick="toggleCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer" id="cartFooter"></div>
+</div>
+
+<script>
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (!user) window.location.href = '/';
+
+  // Admin link
+  if (user && (user.role === 'admin' || user.role === 'restaurant_owner')) {
+    document.getElementById('adminLink').innerHTML = `<a href="/admin.html" class="nav-link">⚙️ Panel</a>`;
+  }
+
+  let allRestaurants = [];
+  let currentCategory = 'Tümü';
+  let cart = JSON.parse(localStorage.getItem('cart') || '[]');
+
+  // Restoranları yükle
+  async function loadRestaurants() {
+    try {
+      const res = await fetch('/api/restaurants');
+      allRestaurants = await res.json();
+      buildCategories();
+      renderRestaurants(allRestaurants);
+    } catch { document.getElementById('restaurantGrid').innerHTML = '<p style="color:var(--text-muted)">Yüklenemedi</p>'; }
+  }
+
+  function buildCategories() {
+    const cats = ['Tümü', ...new Set(allRestaurants.map(r => r.category))];
+    const container = document.getElementById('categoryFilters');
+    container.innerHTML = cats.map(c =>
+      `<button class="btn btn-sm ${c === currentCategory ? 'btn-primary' : 'btn-secondary'}" onclick="setCategory('${c}')">${c}</button>`
+    ).join('');
+  }
+
+  function setCategory(cat) {
+    currentCategory = cat;
+    buildCategories();
+    filterRestaurants();
+  }
+
+  function filterRestaurants() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    let filtered = allRestaurants;
+    if (currentCategory !== 'Tümü') filtered = filtered.filter(r => r.category === currentCategory);
+    if (q) filtered = filtered.filter(r => r.name.toLowerCase().includes(q) || r.description.toLowerCase().includes(q));
+    renderRestaurants(filtered);
+  }
+
+  function renderRestaurants(list) {
+    const grid = document.getElementById('restaurantGrid');
+    if (!list.length) { grid.innerHTML = '<p style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:40px">Restoran bulunamadı</p>'; return; }
+    grid.innerHTML = list.map(r => `
+      <a href="/menu.html?id=${r.id}" class="restaurant-card fade-in">
+        <div class="restaurant-card-header">${r.logo}</div>
+        <div class="restaurant-card-body">
+          <div class="restaurant-card-name">${r.name}</div>
+          <div class="restaurant-card-desc">${r.description}</div>
+          <div class="restaurant-card-desc" style="margin-bottom:0">📍 ${r.address}</div>
+        </div>
+        <div style="padding:0 20px 16px;display:flex;justify-content:space-between;align-items:center">
+          <div class="rating">⭐ ${r.rating || 'Yeni'}</div>
+          <span class="badge badge-primary">${r.category}</span>
+        </div>
+      </a>
+    `).join('');
+  }
+
+  // SEPET
+  function updateCartUI() {
+    const total = cart.reduce((a, i) => a + i.price * i.qty, 0);
+    const count = cart.reduce((a, i) => a + i.qty, 0);
+    const badge = document.getElementById('cartBadge');
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'flex' : 'none';
+
+    const itemsEl = document.getElementById('cartItems');
+    const footerEl = document.getElementById('cartFooter');
+
+    if (!cart.length) {
+      itemsEl.innerHTML = '<div class="cart-empty"><div class="cart-empty-icon">🛒</div><p>Sepetiniz boş</p></div>';
+      footerEl.innerHTML = '';
+      return;
+    }
+
+    itemsEl.innerHTML = cart.map(item => `
+      <div class="cart-item">
+        <div style="font-size:1.8rem">${item.image}</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">${item.name}</div>
+          <div class="cart-item-price">${item.price * item.qty} ₺</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+          <span class="qty-display">${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+        </div>
+      </div>
+    `).join('');
+
+    footerEl.innerHTML = `
+      <div class="cart-total"><span>Toplam</span><span>${total} ₺</span></div>
+      <button class="btn btn-primary" style="width:100%" onclick="goCheckout()">Siparişi Tamamla →</button>
+      <button class="btn btn-secondary btn-sm" style="width:100%;margin-top:8px" onclick="clearCart()">Sepeti Temizle</button>
+    `;
+  }
+
+  function changeQty(id, delta) {
+    const idx = cart.findIndex(i => i.id === id);
+    if (idx === -1) return;
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    localStorage.setItem('cart', JSON.stringify(cart));
+    updateCartUI();
+  }
+
+  function clearCart() { cart = []; localStorage.setItem('cart', '[]'); updateCartUI(); }
+
+  function toggleCart() {
+    document.getElementById('cartSidebar').classList.toggle('open');
+    document.getElementById('cartOverlay').classList.toggle('open');
+  }
+
+  function goCheckout() {
+    if (!cart.length) return;
+    window.location.href = '/order.html';
+  }
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = '/';
+  }
+
+  loadRestaurants();
+  updateCartUI();
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Yönetim Paneli — YemekSiparis</title>
+  <meta name="description" content="Restoran ve sipariş yönetim paneli">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="/restaurants.html" class="nav-brand">🍽️ YemekSiparis</a>
+  <div class="nav-links">
+    <a href="/restaurants.html" class="nav-link">Restoranlar</a>
+    <a href="/admin.html" class="nav-link active">⚙️ Panel</a>
+    <a href="/profile.html" class="nav-link">Profil</a>
+    <button class="btn btn-secondary btn-sm" onclick="logout()">Çıkış</button>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-content">
+    <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:24px">⚙️ Yönetim Paneli</h1>
+
+    <!-- İstatistikler -->
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <!-- Tab Menü -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab('orders')">📦 Siparişler</button>
+      <button class="tab-btn" onclick="showTab('restaurants')">🍽️ Restoranlar</button>
+      <button class="tab-btn" onclick="showTab('products')">🛒 Ürünler</button>
+      <button class="tab-btn" id="usersTabBtn" onclick="showTab('users')" style="display:none">👥 Kullanıcılar</button>
+    </div>
+
+    <!-- Siparişler -->
+    <div id="tabOrders">
+      <div id="ordersList"></div>
+    </div>
+
+    <!-- Restoranlar -->
+    <div id="tabRestaurants" style="display:none">
+      <div class="card" style="margin-bottom:24px">
+        <h3 style="font-weight:700;margin-bottom:16px">+ Yeni Restoran Ekle</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-group"><label class="form-label">Restoran Adı</label><input type="text" id="rName" class="form-input" placeholder="Restoran adı"></div>
+          <div class="form-group"><label class="form-label">Kategori</label><input type="text" id="rCat" class="form-input" placeholder="Burger, Pizza..."></div>
+          <div class="form-group"><label class="form-label">Logo (emoji)</label><input type="text" id="rLogo" class="form-input" placeholder="🍔"></div>
+          <div class="form-group"><label class="form-label">Adres</label><input type="text" id="rAddr" class="form-input" placeholder="Şehir, Cadde..."></div>
+        </div>
+        <div class="form-group"><label class="form-label">Açıklama</label><input type="text" id="rDesc" class="form-input" placeholder="Kısa açıklama"></div>
+        <div id="restAlert"></div>
+        <button class="btn btn-primary btn-sm" onclick="addRestaurant()">Restoran Ekle</button>
+      </div>
+      <div id="restList"></div>
+    </div>
+
+    <!-- Ürünler -->
+    <div id="tabProducts" style="display:none">
+      <div class="card" style="margin-bottom:24px">
+        <h3 style="font-weight:700;margin-bottom:16px">+ Yeni Ürün Ekle</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-group"><label class="form-label">Restoran</label><select id="pRest" class="form-select"><option value="">Seçin</option></select></div>
+          <div class="form-group"><label class="form-label">Ürün Adı</label><input type="text" id="pName" class="form-input" placeholder="Ürün adı"></div>
+          <div class="form-group"><label class="form-label">Fiyat (₺)</label><input type="number" id="pPrice" class="form-input" placeholder="0"></div>
+          <div class="form-group"><label class="form-label">Stok</label><input type="number" id="pStock" class="form-input" placeholder="999" value="999"></div>
+          <div class="form-group"><label class="form-label">Görsel (emoji)</label><input type="text" id="pImage" class="form-input" placeholder="🍔"></div>
+          <div class="form-group"><label class="form-label">Açıklama</label><input type="text" id="pDesc" class="form-input" placeholder="Ürün açıklaması"></div>
+        </div>
+        <div id="productAlert"></div>
+        <button class="btn btn-primary btn-sm" onclick="addProduct()">Ürün Ekle</button>
+      </div>
+    </div>
+
+    <!-- Kullanıcılar (sadece admin) -->
+    <div id="tabUsers" style="display:none">
+      <div id="usersList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (!user || (user.role !== 'admin' && user.role !== 'restaurant_owner')) {
+    window.location.href = '/restaurants.html';
+  }
+
+  const token = localStorage.getItem('token');
+  const headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+
+  const statusLabels = { 'hazırlanıyor': '🟡 Hazırlanıyor', 'yolda': '🔵 Yolda', 'teslim edildi': '🟢 Teslim Edildi', 'iptal': '🔴 İptal' };
+
+  if (user.role === 'admin') document.getElementById('usersTabBtn').style.display = 'block';
+
+  function showTab(tab) {
+    ['orders','restaurants','products','users'].forEach(t => {
+      document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? 'block' : 'none';
+    });
+    document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === ['orders','restaurants','products','users'].indexOf(tab)));
+    if (tab === 'restaurants') loadRestaurants();
+    if (tab === 'products') loadProductsTab();
+    if (tab === 'users') loadUsers();
+  }
+
+  // İstatistikler
+  async function loadStats() {
+    const [ordersRes, restsRes] = await Promise.all([
+      fetch('/api/orders', { headers }),
+      fetch('/api/restaurants')
+    ]);
+    const orders = await ordersRes.json();
+    const rests = await restsRes.json();
+    const revenue = orders.filter(o => o.status !== 'iptal').reduce((a, o) => a + o.total, 0);
+
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card"><div class="stat-number">${orders.length}</div><div class="stat-label">Toplam Sipariş</div></div>
+      <div class="stat-card"><div class="stat-number">${orders.filter(o=>o.status==='hazırlanıyor').length}</div><div class="stat-label">Aktif Sipariş</div></div>
+      <div class="stat-card"><div class="stat-number">${rests.length}</div><div class="stat-label">Restoran</div></div>
+      <div class="stat-card"><div class="stat-number">${revenue} ₺</div><div class="stat-label">Toplam Gelir</div></div>
+    `;
+    renderOrders(orders);
+  }
+
+  function renderOrders(orders) {
+    const el = document.getElementById('ordersList');
+    if (!orders.length) { el.innerHTML = '<p style="color:var(--text-muted)">Henüz sipariş yok</p>'; return; }
+    el.innerHTML = orders.map(o => `
+      <div class="order-card">
+        <div class="order-card-header">
+          <div>
+            <div style="font-weight:700">#${o.id.substring(0,8).toUpperCase()} — ${o.customerName}</div>
+            <div class="order-id">${new Date(o.createdAt).toLocaleString('tr-TR')}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <select class="form-select" style="padding:6px 10px;font-size:0.85rem;width:auto" onchange="updateStatus('${o.id}', this.value)">
+              ${['hazırlanıyor','yolda','teslim edildi','iptal'].map(s => `<option value="${s}" ${o.status===s?'selected':''}>${statusLabels[s]}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="order-items-list">${o.items.map(i=>`${i.image} ${i.name} x${i.quantity}`).join(' · ')}</div>
+        <div class="order-footer">
+          <span style="color:var(--text-muted);font-size:0.85rem">📍 ${o.address}</span>
+          <span class="order-total">${o.total} ₺</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function updateStatus(orderId, status) {
+    await fetch(`/api/orders/${orderId}/status`, {
+      method: 'PUT', headers,
+      body: JSON.stringify({ status })
+    });
+    loadStats();
+  }
+
+  // Restoranlar
+  async function loadRestaurants() {
+    const res = await fetch('/api/restaurants');
+    const list = await res.json();
+    document.getElementById('restList').innerHTML = list.map(r => `
+      <div class="card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;gap:12px;align-items:center">
+          <span style="font-size:2rem">${r.logo}</span>
+          <div>
+            <div style="font-weight:700">${r.name}</div>
+            <div style="color:var(--text-muted);font-size:0.85rem">${r.category} · ⭐${r.rating}</div>
+          </div>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteRestaurant('${r.id}')">Sil</button>
+      </div>
+    `).join('');
+  }
+
+  async function addRestaurant() {
+    const body = { name: document.getElementById('rName').value, category: document.getElementById('rCat').value, logo: document.getElementById('rLogo').value || '🍽️', address: document.getElementById('rAddr').value, description: document.getElementById('rDesc').value };
+    if (!body.name || !body.address) { document.getElementById('restAlert').innerHTML = '<div class="alert alert-error">Ad ve adres zorunlu</div>'; return; }
+    await fetch('/api/restaurants', { method: 'POST', headers, body: JSON.stringify(body) });
+    document.getElementById('restAlert').innerHTML = '<div class="alert alert-success">Restoran eklendi!</div>';
+    loadRestaurants();
+  }
+
+  async function deleteRestaurant(id) {
+    if (!confirm('Restoran silinsin mi?')) return;
+    await fetch('/api/restaurants/' + id, { method: 'DELETE', headers });
+    loadRestaurants();
+  }
+
+  // Ürünler
+  async function loadProductsTab() {
+    const res = await fetch('/api/restaurants');
+    const rests = await res.json();
+    const sel = document.getElementById('pRest');
+    sel.innerHTML = '<option value="">Seçin</option>' + rests.map(r => `<option value="${r.id}">${r.logo} ${r.name}</option>`).join('');
+  }
+
+  async function addProduct() {
+    const body = {
+      restaurantId: document.getElementById('pRest').value,
+      name: document.getElementById('pName').value,
+      price: document.getElementById('pPrice').value,
+      stock: document.getElementById('pStock').value,
+      image: document.getElementById('pImage').value || '🍽️',
+      description: document.getElementById('pDesc').value
+    };
+    if (!body.restaurantId || !body.name || !body.price) { document.getElementById('productAlert').innerHTML = '<div class="alert alert-error">Zorunlu alanlar eksik</div>'; return; }
+    await fetch('/api/products', { method: 'POST', headers, body: JSON.stringify(body) });
+    document.getElementById('productAlert').innerHTML = '<div class="alert alert-success">Ürün eklendi!</div>';
+  }
+
+  // Kullanıcılar
+  async function loadUsers() {
+    const res = await fetch('/api/users', { headers });
+    const users = await res.json();
+    const roleLabel = { admin: '👑 Admin', restaurant_owner: '🍽️ Restoran Sahibi', customer: '👤 Müşteri' };
+    document.getElementById('usersList').innerHTML = users.map(u => `
+      <div class="card" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-weight:700">${u.name}</div>
+          <div style="color:var(--text-muted);font-size:0.85rem">${u.email}</div>
+        </div>
+        <span class="badge badge-primary">${roleLabel[u.role]}</span>
+      </div>
+    `).join('');
+  }
+
+  function logout() { localStorage.clear(); window.location.href = '/'; }
+
+  loadStats();
+</script>
+</body>
+</html>

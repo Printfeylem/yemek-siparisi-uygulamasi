@@ -1,0 +1,11 @@
+[
+  {
+    "id": "61a5e709-f12c-45a2-af1e-6aae2a08afeb",
+    "restaurantId": "1",
+    "customerId": "2",
+    "customerName": "Restoran Sahibi",
+    "rating": 4,
+    "comment": "tdgn",
+    "createdAt": "2026-05-12T14:06:32.865Z"
+  }
+]

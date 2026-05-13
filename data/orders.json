@@ -1,0 +1,31 @@
+[
+  {
+    "id": "75543227-5ae5-4f12-92fb-c695cfcfaf18",
+    "customerId": "3",
+    "customerName": "Test Müşteri",
+    "restaurantId": "1",
+    "items": [
+      {
+        "productId": "p1",
+        "name": "Klasik Burger",
+        "price": 85,
+        "quantity": 2,
+        "image": "🍔"
+      },
+      {
+        "productId": "p2",
+        "name": "Cheeseburger",
+        "price": 95,
+        "quantity": 1,
+        "image": "🍔"
+      }
+    ],
+    "total": 265,
+    "address": "dfghj",
+    "paymentMethod": "card",
+    "status": "yolda",
+    "createdAt": "2026-05-12T14:01:26.085Z",
+    "updatedAt": "2026-05-12T14:05:46.751Z",
+    "paymentStatus": "ödendi"
+  }
+]

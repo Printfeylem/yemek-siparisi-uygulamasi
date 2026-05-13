@@ -1,0 +1,35 @@
+[
+  {
+    "id": "1",
+    "name": "Admin Kullanıcı",
+    "email": "admin@yemek.com",
+    "password": "$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi",
+    "role": "admin",
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "2",
+    "name": "Restoran Sahibi",
+    "email": "owner@yemek.com",
+    "password": "$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi",
+    "role": "restaurant_owner",
+    "restaurantId": "1",
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "3",
+    "name": "Test Müşteri",
+    "email": "musteri@yemek.com",
+    "password": "$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi",
+    "role": "customer",
+    "createdAt": "2024-01-01T00:00:00Z"
+  },
+  {
+    "id": "ba2d1558-8db2-471e-86dd-83c061c9f711",
+    "name": "tgnj",
+    "email": "fmyq@gmail.com",
+    "password": "$2a$10$UKz2maFZY2qHbVST/a8Gj.VLjAjqnifotgtJ3GkxjNsvMnOC/x6Ee",
+    "role": "customer",
+    "createdAt": "2026-05-12T14:04:25.493Z"
+  }
+]
